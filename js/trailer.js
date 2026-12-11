@@ -433,7 +433,7 @@ function playTrailer() {
 // ------------------------------------------------------------------ the score
 // 100 BPM in D minor (Dm | Bb | F | C), played on the instruments of instruments.js, built on the game's main theme (score.js).
 // Cold open: low drone, a ticking clock, a heartbeat, a distant erhu. Build: piano and spiccato ostinato, the dizi and the erhu
-// state the theme over the city flyovers, taiko and horns join on Nanjing Road. Card: a snare roll and riser, a breath of silence.
+// state the theme over the city flyovers, taiko and horns join on Zhongshan Road. Card: a snare roll and riser, a breath of silence.
 // Drop (chase, helicopter, speedboat): hybrid beat, driven bass, horn stabs, erhu theme an octave up, pipa tremolo.
 // Shootout: the beat stutters with the gunfire. Hero: breakdown on piano, guzheng and a quiet erhu. Rain: half-time groove,
 // then the full beat for the light show. Sunrise: strings and choir climb into the title hit. End card: guzheng, fade.

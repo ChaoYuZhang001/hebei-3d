@@ -17,7 +17,7 @@ export function buildGreenery(scene) {
   const shrub = [], flower = [], hedge = [];
   const add = (k, x, z, sc) => trees[k].push([x, z, sc, Math.random() * 6.3, Math.random()]);
 
-  // 1) Xuhui plane-tree tunnels: extra big plane trees mid-sidewalk, crowns arch over the carriageway
+  // 1) Qiaoxi locust-tree tunnels: extra big trees mid-sidewalk, crowns arch over the carriageway
   for (const b of blocks) {
     if (!(b.cx < -430 && b.cz > 110)) continue;
     for (let x = b.x0 + 9; x < b.x1 - 3; x += 18) { add('plane', x, b.z0 + 1.4, 1.9); add('plane', x, b.z1 - 1.4, 1.9); }

@@ -1,4 +1,4 @@
-// Shikumen longtang lanes and old-town lanterns: block overrides registered by streets2.js in preCity.
+// Shimen courtyard lanes and old-town lanterns: block overrides registered by streets2.js in preCity.
 // Built with bld() into a few shared merged meshes; lanterns are one InstancedMesh. No rand(): a local hash per block.
 import * as THREE from 'three';
 import { M, bld, addBox, addCircle, signs, upturnedRoof, parcels, CURB, BLOCK_OVERRIDE, blocks, RESERVED } from './world.js';

@@ -93,7 +93,7 @@ function peopleSquare(scene) {
   addBox(x - 22, x + 22, z - 22, z + 22, 33);
 }
 
-// ---- Expo China pavilion (red inverted pyramid)
+// ---- Garden-expo pavilion (red inverted pyramid)
 function expoPavilion(scene) {
   const x = 155, z = 385;
   const red = std({ color: 0xb3221c, roughness: 0.55, emissive: 0xff2a1a, emissiveIntensity: 0 }); red.userData.nightGlow = 0.25;
@@ -106,7 +106,7 @@ function expoPavilion(scene) {
   for (const [dx, dz] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) addBox(x + dx - 5, x + dx + 5, z + dz - 5, z + dz + 5, 60);
 }
 
-// ---- Yu-garden teahouse in a pond with zigzag bridge
+// ---- Lianchi teahouse in a pond with zigzag bridge
 function teahouse(scene) {
   const x = -155, z = 275;
   const water = std({ color: 0x2f5b55, roughness: 0.1, metalness: 0.3 });
