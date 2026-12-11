@@ -70,6 +70,18 @@ python3 -m http.server 8000
 
 然后打开 http://localhost:8000 。
 
+## 真实地理视图（合规）
+
+`real-map.html` 是一个独立页面，与游戏本体互不影响：它用腾讯位置服务 JavaScript API GL（合规白名单内）显示**真实的**石家庄/正定/雄安路网、3D 楼块与 POI 坐标（GCJ-02），支持关键词检索与地点标注。游戏 `index.html` 仍为程序化虚构网格。
+
+启用步骤：
+
+1. 到腾讯位置服务开放平台申请自己的 key，替换 `real-map.html` 中 SDK 地址里的 `key=Please apply for your own key at the Tencent Location Service Open Platform and replace this placeholder` 占位符。
+2. 在该 key 的设置中勾选 **WebServiceAPI**（`libraries=service` 的地点检索需要），并把 `chaoyuzhang001.github.io` 加入域名白名单；个人使用请勿把 key 提交到公开仓库，建议用 Referer 白名单限制。
+3. 打开 `https://chaoyuzhang001.github.io/hebei-3d/real-map.html`。
+
+**为什么游戏本体不用真实几何**：合规白名单内的地图服务只提供在线底图渲染与 POI 检索，不提供可离线导出、可导入 Three.js 的路网/建筑轮廓/高度矢量数据；直接从 OpenStreetMap 等渠道抓取几何再生成地图可视化不符合国内地图数据合规要求。因此本项目不使用 OSM / Mapbox / Leaflet+OSM / Google Maps 等来源，也不在前端内置任何有效 key。如需让 Three.js 引擎本身使用真实建筑轮廓，需要另行取得合法授权的数据源（含审图号或商用 3D 城市模型授权），并重写 `world.js` 的生成器与坐标体系。
+
 ## 关于河北化改造
 
 本项目是独立新建的仓库，玩法、模块划分、坐标网格、任务阶段结构与渲染/部署方式与原项目一致，只替换了城市设定与故事背景：

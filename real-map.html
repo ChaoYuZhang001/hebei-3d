@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冀城 · 真实地理视图</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #10141c; color: #e9edf3; font-family: "PingFang SC","Microsoft YaHei",sans-serif; }
+  #bar { height: 108px; box-sizing: border-box; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid #2a3240; }
+  #bar h1 { font-size: 15px; font-weight: 500; margin: 0 12px 0 0; }
+  #kw { flex: 1 1 220px; min-width: 180px; height: 32px; box-sizing: border-box; padding: 0 10px; border: 1px solid #3a4557; border-radius: 6px; background: #1a2230; color: #e9edf3; font-size: 13px; }
+  button { height: 32px; padding: 0 12px; border: 1px solid #3a4557; border-radius: 6px; background: #1a2230; color: #e9edf3; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: #6a86ad; }
+  .chips { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { height: 24px; padding: 0 9px; font-size: 12px; color: #a9bdd6; }
+  #map { width: 100%; height: calc(100vh - 108px); }
+  #panel { position: absolute; left: 16px; bottom: 16px; width: 280px; max-height: 46vh; overflow: auto; background: rgba(16,20,28,0.9); border: 1px solid #2a3240; border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.6; }
+  #panel b { font-size: 13px; font-weight: 500; }
+  #panel .it { padding: 6px 0; border-top: 1px solid #2a3240; cursor: pointer; }
+  #panel .it:hover { color: #ffd23b; }
+  #panel .muted { color: #8b98ab; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>冀城 · 真实地理视图</h1>
+  <input id="kw" value="中山路" placeholder="输入关键词，用腾讯地图检索真实地点">
+  <button id="go">搜索</button>
+  <div class="chips">
+    <button data-k="正定古城">正定古城</button>
+    <button data-k="隆兴寺">隆兴寺</button>
+    <button data-k="河北博物院">河北博物院</button>
+    <button data-k="滹沱河">滹沱河</button>
+    <button data-k="石家庄电视塔">石家庄电视塔</button>
+    <button data-k="雄安新区">雄安新区</button>
+    <button data-k="赵州桥">赵州桥</button>
+    <button data-k="驴肉火烧">驴肉火烧</button>
+  </div>
+</div>
+<div id="map"></div>
+<div id="panel"><b>真实地理数据</b><div class="muted">底图、路网、3D 楼块与地点坐标由腾讯位置服务提供（GCJ-02）。游戏本体 index.html 仍是程序化虚构网格，两者互不影响。</div><div id="status" class="muted">正在初始化…</div><div id="list"></div></div>
+
+<script src="https://map.qq.com/api/gljs?v=1.exp&libraries=service&key=Please apply for your own key at the Tencent Location Service Open Platform and replace this placeholder"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var status = function (t) { $('status').textContent = t; };
+var ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 24 20 24 13A11 11 0 1 0 2 13C2 20 13 35 13 35Z" fill="#ffd23b" stroke="#10141c" stroke-width="2"/><circle cx="13" cy="13" r="4" fill="#10141c"/></svg>');
+var map = null, search = null, markers = null, info = null;
+
+function applyKeyHint() {
+  status('SDK 已加载，但当前是 key 占位符。请到腾讯位置服务开放平台申请自己的 key，替换 SDK 脚本地址中的 key 参数，并在 key 设置中勾选 WebServiceAPI、配置域名白名单 chaoyuzhang001.github.io。');
+}
+function init() {
+  if (typeof TMap === 'undefined') { status('地图 SDK 未加载：检查网络与 key 配置。'); return; }
+  try {
+    map = new TMap.Map('map', { zoom: 13, pitch: 45, rotation: 0, center: new TMap.LatLng(38.0428, 114.5149) });
+    markers = new TMap.MultiMarker({ map: map, styles: { poi: new TMap.MarkerStyle({ width: 26, height: 36, anchor: { x: 13, y: 36 }, src: ICON }) }, geometries: [] });
+    markers.on('click', function (e) {
+      var g = e.geometry; if (!g) return;
+      showInfo(g.position, g.properties.title, g.properties.address);
+    });
+    search = new TMap.service.Search({ pageSize: 10 });
+    var sdk = document.querySelector('script[src*="gljs"]');
+    if (sdk && sdk.getAttribute('src').indexOf('key=Please apply') >= 0) applyKeyHint();
+    else status('输入关键词或点击上方地点，检索真实 POI。');
+    run($('kw').value.trim());
+  } catch (err) { status('初始化失败：' + (err && err.message ? err.message : err)); }
+}
+function showInfo(pos, title, address) {
+  if (info && typeof info.close === 'function') info.close();
+  info = new TMap.InfoWindow({ map: map, position: pos, offset: { x: 0, y: -36 }, content: '<div style="font-size:13px;color:#222"><b>' + (title || '') + '</b><br>' + (address || '') + '</div>' });
+}
+function run(kw) {
+  if (!search || !kw) return;
+  status('检索中：' + kw);
+  search.searchRegion({ keyword: kw, region: '石家庄' }).then(function (result) {
+    var data = (result && result.data) || [];
+    var items = data.filter(function (d) { return d && d.location; }).slice(0, 10);
+    if (!items.length) { status('没有结果：' + kw); return; }
+    markers.setGeometries(items.map(function (d, i) {
+      return { id: 'p' + i, styleId: 'poi', position: new TMap.LatLng(d.location.lat, d.location.lng), properties: { title: d.title || d.name || kw, address: d.address || '' } };
+    }));
+    $('list').innerHTML = items.map(function (d, i) {
+      return '<div class="it" data-i="' + i + '"><b>' + (d.title || d.name || kw) + '</b><br><span class="muted">' + (d.address || '') + '</span></div>';
+    }).join('');
+    var first = items[0].location;
+    map.setCenter(new TMap.LatLng(first.lat, first.lng));
+    status('找到 ' + items.length + ' 个真实地点：' + kw);
+    Array.prototype.forEach.call($('list').querySelectorAll('.it'), function (el) {
+      el.onclick = function () {
+        var g = markers.getGeometries()[+el.dataset.i];
+        map.setCenter(g.position); showInfo(g.position, g.properties.title, g.properties.address);
+      };
+    });
+  }).catch(function (err) { status('检索失败：' + ((err && err.message) || err) + '（请确认 key 已开通 WebServiceAPI 且域名白名单正确）'); });
+}
+$('go').onclick = function () { run($('kw').value.trim()); };
+$('kw').onkeydown = function (e) { if (e.key === 'Enter') run($('kw').value.trim()); };
+Array.prototype.forEach.call(document.querySelectorAll('.chips button'), function (b) {
+  b.onclick = function () { $('kw').value = b.dataset.k; run(b.dataset.k); };
+});
+if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
+</script>
+</body>
+</html>
