@@ -3,7 +3,7 @@
 //    the time of day or the rain changes notably (assigned per material, so env.js keeps its own scene.environment)
 //  - rain at night: fake light streaks on the wet ground under street lamps, neon signs and car lights (one instanced mesh)
 //  - rooftop props from world.js roofs[] (local hash, never rand()): HVAC units, water tanks, antennas, dishes, solar panels,
-//    helipads, aviation lights, billboard frames, gardens, laundry lines (also across the shikumen lanes)
+//    helipads, aviation lights, billboard frames, gardens, laundry lines (also across the Shimen courtyard lanes)
 // Every prop kind is one InstancedMesh: 12 meshes + 1 streak mesh, 3 of them cast shadows.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -191,7 +191,7 @@ function decorateRoof(r, tops, i) {
   }
   if (w < 6 || d < 6) return;
   const area = w * d, b = blockAt(cx, cz), dist = b?.dist || '';
-  const old = style === 'resi2' || style === 'brick' || (dist === 'hongkou' && style !== 'office' && style !== 'glass2');
+  const old = style === 'resi2' || style === 'brick' || (dist === 'qiaoxi' && style !== 'office' && style !== 'glass2');
   const resi = style === 'resi' || style === 'resi2';
   const office = !resi && !old && style !== 'metal';
 
@@ -214,7 +214,7 @@ function decorateRoof(r, tops, i) {
     }
   }
   // billboard frames on mid-rise commercial roofs, facing the nearest street
-  if (!r.tower && !resi && y > 14 && y < 60 && w > 11 && d > 11 && H(3) < 0.3 && /nanjing|commercial|hongkou|jingan|cbd|bund/.test(dist) && b) {
+  if (!r.tower && !resi && y > 14 && y < 60 && w > 11 && d > 11 && H(3) < 0.3 && /zhongshan|commercial|qiaoxi|xinhua|cbd|zhending/.test(dist) && b) {
     const gaps = [[cx - w / 2 - b.x0, -Math.PI / 2, 0], [b.x1 - cx - w / 2, Math.PI / 2, 1], [cz - d / 2 - b.z0, Math.PI, 2], [b.z1 - cz - d / 2, 0, 3]].sort((p, q) => p[0] - q[0]);
     const [, ry, side] = gaps[0], along = side < 2 ? d : w, s = Math.min(1.05, (along - 3) / 12.3), half = 6.3 * s;
     const ex = side === 0 ? cx - w / 2 + 2.3 : side === 1 ? cx + w / 2 - 2.3 : cx, ez = side === 2 ? cz - d / 2 + 2.3 : side === 3 ? cz + d / 2 - 2.3 : cz;
@@ -302,10 +302,10 @@ function decorateRoof(r, tops, i) {
 }
 function big2(occ, topY) { const o = occ.find((t) => t.top && t.y === topY); return o ? [o.top.x1 - o.top.x0, o.top.z1 - o.top.z0] : [12]; }
 
-// laundry strung across the shikumen lanes (same lot maths as world.js shikumen(); heights read back from the colliders)
-function shikumenLaundry() {
+// laundry strung across the Shimen courtyard lanes (same lot maths as world.js shimen(); heights read back from the colliders)
+function shimenLaundry() {
   for (const b of blocks) {
-    if (b.dist !== 'shikumen' || RESERVED.has(`${Math.round(b.cx)},${Math.round(b.cz)}`)) continue;
+    if (b.dist !== 'shimen' || RESERVED.has(`${Math.round(b.cx)},${Math.round(b.cz)}`)) continue;
     const z0 = b.z0 + 5, ld = b.d - 10, lw = b.w - 10, rows = 6, rd = (ld - 4) / rows;
     for (let r = 0; r < rows - 1; r++) {
       const zg = z0 + 2 + rd * (r + 1);
@@ -330,7 +330,7 @@ function buildRooftops(scene) {
   const tops = roofTops();
   let used = 0;
   roofs.forEach((r, i) => { if (!nearLandmark(r)) { decorateRoof(r, tops, i); used++; } });
-  shikumenLaundry();
+  shimenLaundry();
   stats.roofs = used;
 
   group = new THREE.Group(); group.name = 'gfx2-rooftops'; scene.add(group);

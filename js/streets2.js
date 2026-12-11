@@ -96,12 +96,12 @@ const NAMES = [ // [axis, coord, from, to, name]
   ['z', -100, -800, 800, '建设大街'], ['x', -110, -440, -100, '中山路'], ['x', 0, -800, -100, '裕华路'],
   ['x', -110, 100, 800, '裕华路'], ['x', 110, -800, -210, '中山路'], ['z', -650, 110, 800, '体育大街'],
 ];
-const PUXI_X = ['和平东路', '裕华东路', '中山西路', '新华路', '常山路', '中山路', '民生路', '建设大街'];
-const PUDONG_X = ['容和路', '白洋淀路', '雄安大道', '太行大街', '安新路', '崇文路'];
+const WEST_X = ['和平东路', '裕华东路', '中山东路', '新华路', '常山路', '中山路', '民生路', '建设大街'];
+const EAST_X = ['容和路', '白洋淀路', '海岳大街', '临淀路', '尚德路', '崇文路'];
 function roadName(ax, c, at) {
   const n = NAMES.find(([a, cc, f, t]) => a === ax && cc === c && at > f && at < t);
   if (n) return n[4];
-  const list = (ax === 'x' ? at : c) < 0 ? PUXI_X : PUDONG_X, i = (CROSS[ax].indexOf(c) * 7 + 3) % list.length;
+  const list = (ax === 'x' ? at : c) < 0 ? WEST_X : EAST_X, i = (CROSS[ax].indexOf(c) * 7 + 3) % list.length;
   return list[i];
 }
 const segExists = (ax, c, a, b) => (ax === 'x' ? !(a === -100 && !BRIDGES_Z.includes(c)) && !isPedEdge(c, a, b) : true);

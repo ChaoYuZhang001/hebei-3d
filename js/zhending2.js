@@ -178,7 +178,7 @@ function buildProm(scene) {
   const o = new THREE.Object3D();
   const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.8, 0.36), sm('cream'), posts.length);
   posts.forEach((z, i) => { o.position.set(-72.75, 1.3, z); o.updateMatrix(); pm.setMatrixAt(i, o.matrix); });
-  pm.castShadow = true; pm.userData.bund2 = 1; scene.add(pm);
+  pm.castShadow = true; pm.userData.zhending2 = 1; scene.add(pm);
   // lamps and benches come from world.js (instances.lamp at x -72, instances.bench at x -75); no second row here
   // flagpoles
   const poles = [];
@@ -190,7 +190,7 @@ function buildProm(scene) {
     o.position.set(-77, 4.6, z); o.updateMatrix(); poleM.setMatrixAt(i, o.matrix);
     o.position.set(-77, 8.4, z); o.updateMatrix(); flagM.setMatrixAt(i, o.matrix);
   });
-  poleM.userData.bund2 = flagM.userData.bund2 = 1; scene.add(poleM, flagM);
+  poleM.userData.zhending2 = flagM.userData.zhending2 = 1; scene.add(poleM, flagM);
 }
 
 function flush(scene) {
@@ -201,13 +201,13 @@ function flush(scene) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2));
     g.setIndex(o.i); g.computeBoundingSphere();
     const m = k === 'glow' ? glowMat() : k[0] === 'f' ? mat(+k.slice(1)) : sm(k);
-    const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.bund2 = 1; scene.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.zhending2 = 1; scene.add(mesh);
   }
 }
 
 let built = false;
 export const plugin = {
-  name: 'bund2',
+  name: 'zhending2',
   preCity() {
     for (let cz = -385; cz <= -55; cz += 110) BLOCK_OVERRIDE.set(`-155,${cz}`, (b) => {
       if (built) return; built = true;
@@ -215,5 +215,5 @@ export const plugin = {
       buildRow();
     });
   },
-  build(scene) { try { buildProm(scene); flush(scene); } catch (e) { console.error('bund2 build failed', e); } },
+  build(scene) { try { buildProm(scene); flush(scene); } catch (e) { console.error('zhending2 build failed', e); } },
 };

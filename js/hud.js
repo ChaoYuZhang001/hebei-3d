@@ -20,7 +20,7 @@ function renderMap() {
   const g = c.getContext('2d'), k = S / 1600, X = (x) => (x + 800) * k, Z = (z) => (z + 800) * k;
   g.fillStyle = '#1d2228'; g.fillRect(0, 0, S, S);
   for (const b of blocks) {
-    g.fillStyle = b.dist === 'park' || b.dist === 'square' ? '#2f4a2c' : b.dist === 'lujiazui' || b.dist === 'cbd' ? '#2d3640' : b.dist === 'bund' ? '#3b3528' : b.dist === 'oldtown' || b.dist === 'shikumen' ? '#3a2e2a' : '#2a2f35';
+    g.fillStyle = b.dist === 'park' || b.dist === 'square' ? '#2f4a2c' : b.dist === 'xiongan' || b.dist === 'cbd' ? '#2d3640' : b.dist === 'zhending' ? '#3b3528' : b.dist === 'oldtown' || b.dist === 'shimen' ? '#3a2e2a' : '#2a2f35';
     g.fillRect(X(b.x0), Z(b.z0), b.w * k, b.d * k);
   }
   g.fillStyle = '#2d5c7a'; g.fillRect(X(-RIVER), 0, RIVER * 2 * k, S);

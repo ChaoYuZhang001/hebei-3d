@@ -94,7 +94,7 @@ function arch(cx, cz, rotX) {
   signs.push({ text: LANE_NAMES[(Math.abs(cx + cz * 3) | 0) % LANE_NAMES.length], x: cx, z: cz, y: y0 + h - 0.9, rot: rotX ? Math.PI / 2 : 0, color: '#2a2c30', vertical: false, h: 0.7 });
 }
 
-export function shikumen(lot) {
+export function shimen(lot) {
   const rnd = hashRng((lot.cx * 13 + lot.cz * 7) | 0);
   const rows = 5, rd = lot.d / rows, lane = 4.2;
   for (let k = 0; k < 3; k++) addCircle(lot.cx, lot.z0 + rd * (k + 1), 0.2, 2.2); // bollards marking the lane, low so they never block a shop door
@@ -125,7 +125,7 @@ export function oldtown(lot) {
 const SKIP = new Set(['-155,275', '-265,385', '-265,-605']);
 export function buildLongtang(scene) {
   mats();
-  const keys = blocks.filter((b) => (b.dist === 'shikumen' || b.dist === 'oldtown') && !SKIP.has(`${Math.round(b.cx)},${Math.round(b.cz)}`))
+  const keys = blocks.filter((b) => (b.dist === 'shimen' || b.dist === 'oldtown') && !SKIP.has(`${Math.round(b.cx)},${Math.round(b.cz)}`))
     .map((b) => `${Math.round(b.cx)},${Math.round(b.cz)}`);
   const q = G.settings.quality || 0;
   const geo = new THREE.SphereGeometry(0.22, q ? 8 : 5, q ? 6 : 4);
@@ -141,7 +141,7 @@ export function registerLongtang() {
   for (const b of blocks) {
     const k = `${Math.round(b.cx)},${Math.round(b.cz)}`;
     if (SKIP.has(k)) continue;
-    if (b.dist === 'shikumen') BLOCK_OVERRIDE.set(k, (bb, lot) => { mats(); shikumen(lot); }); // materials must exist before finalizeCity
+    if (b.dist === 'shimen') BLOCK_OVERRIDE.set(k, (bb, lot) => { mats(); shimen(lot); }); // materials must exist before finalizeCity
     else if (b.dist === 'oldtown') BLOCK_OVERRIDE.set(k, (bb, lot) => { mats(); oldtown(lot); });
   }
 }

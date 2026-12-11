@@ -108,8 +108,8 @@ function frontage(b) {
 }
 // trees that belong to the street-tree layer (same spacing as world.js sidewalks, so they sit between its lamps)
 function streetTreeSpecies(b) {
-  if (b.dist === 'bund' || b.dist === 'nanjing') return null;
-  if (b.cx > 0) return b.dist === 'lujiazui' || b.dist === 'cbd' ? 'ginkgo' : rnd() < 0.5 ? 'palm' : 'camphor';
+  if (b.dist === 'zhending' || b.dist === 'zhongshan') return null;
+  if (b.cx > 0) return b.dist === 'xiongan' || b.dist === 'cbd' ? 'ginkgo' : rnd() < 0.5 ? 'palm' : 'camphor';
   return null; // west-bank blocks already get street trees from world.js; we restyle those as plane trees instead
 }
 
@@ -124,7 +124,7 @@ function shopFronts(scene) {
   for (const b of blocks) {
     const bk = `${Math.round(b.cx)},${Math.round(b.cz)}`;
     if (RESERVED.has(bk) || ARENAS.includes(bk)) continue;
-    const shops = { nanjing: 0.9, oldtown: 0.75, shikumen: 0.55, hongkou: 0.5, commercial: 0.45, jingan: 0.3, resi: 0.2 }[b.dist];
+    const shops = { zhongshan: 0.9, oldtown: 0.75, shimen: 0.55, qiaoxi: 0.5, commercial: 0.45, xinhua: 0.3, resi: 0.2 }[b.dist];
     if (!shops) continue;
     for (const [x0, z0, x1, z1, nx, nz] of frontage(b)) {
       const ped = nz !== 0 && Math.abs((nz < 0 ? b.z0 : b.z1) - (PED_STREET + (nz < 0 ? 11 : -11))) < 1; // the Zhongshan Rd pedestrian street side
@@ -137,7 +137,7 @@ function shopFronts(scene) {
         aw.push([px - nx * wd, pz - nz * wd, Math.atan2(nx, nz), rr(4.5, 6.2), pick(AWNING_COLS), rnd() < 0.5]);
       }
       // stalls back against the wall, at 4 m past each 8 m lamp/tree spot so they never sit on a trunk; clear of the pedestrian path at 2.6 m
-      const nStall = b.dist === 'oldtown' ? 3 : b.dist === 'nanjing' ? (ped ? 4 : 1) : b.dist === 'shikumen' || b.dist === 'hongkou' ? 1 : 0;
+      const nStall = b.dist === 'oldtown' ? 3 : b.dist === 'zhongshan' ? (ped ? 4 : 1) : b.dist === 'shimen' || b.dist === 'qiaoxi' ? 1 : 0;
       for (let k = 0; k < nStall; k++) {
         if (rnd() < 0.35) continue;
         const u = 12 + 8 * Math.floor(rnd() * Math.max(1, (len - 24) / 8)), px = x0 + tx * u, pz = z0 + tz * u, wd = wallDist(px, pz, nx, nz);

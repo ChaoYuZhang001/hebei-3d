@@ -40,9 +40,9 @@ const SHOOT_HERO = [-80.5, -300], SHOOT_GANG = [[-78, -322], [-82.5, -326], [-80
 const SHOTS = [
   { id: 'cold', bars: 2.5, black: true, clock: 21, sub: '三年前，他们说那是一场意外。', subAt: [1.0, 5.3] },
   { id: 'river', bars: 3, clock: [17.8, 18.1], loc: ['滹沱河', '黄昏'], fadeIn: 1.1, cam: path([-25, 115, 230], [-5, 92, 60], [90, 70, -220], [100, 78, -240], 50, 46) },
-  { id: 'lujiazui', bars: 2, clock: 19.1, loc: ['雄安', '金融城'], cam: path([30, 22, -70], [48, 55, -130], [200, 150, -190], [230, 210, -215], 55, 50) },
-  { id: 'bund', bars: 2, clock: 21, loc: ['正定长街', '古城建筑群'], scene: 'bund', cam: path([-35, 12, -120], [-35, 16, -250], [-140, 22, -170], [-140, 24, -235], 48) },
-  { id: 'nanjing', bars: 2, clock: 20.6, loc: ['中山路步行街'], scene: 'crowd', cam: path([-205, 2.0, -106.4], [-222, 2.3, -106.8], [-320, 5, -112], [-330, 5, -112], 52) },
+  { id: 'xiongan', bars: 2, clock: 19.1, loc: ['雄安', '金融城'], cam: path([30, 22, -70], [48, 55, -130], [200, 150, -190], [230, 210, -215], 55, 50) },
+  { id: 'zhending', bars: 2, clock: 21, loc: ['正定长街', '古城建筑群'], scene: 'zhending', cam: path([-35, 12, -120], [-35, 16, -250], [-140, 22, -170], [-140, 24, -235], 48) },
+  { id: 'zhongshan', bars: 2, clock: 20.6, loc: ['中山路步行街'], scene: 'crowd', cam: path([-205, 2.0, -106.4], [-222, 2.3, -106.8], [-320, 5, -112], [-330, 5, -112], 52) },
   { id: 'card', bars: 1.5, black: true, clock: 22, card: ['有些账', '迟早要算'] },
   { id: 'chaseA', bars: 1, clock: 22, scene: 'chase', sceneFrom: 'chaseA', trans: 'flash', shake: 0.05,
     cam: (lt, k, s) => { const x = CH.x(s); P.set(x - 9 + lt * 1.5, 1.05, -211.8); L.set(x + 1.5, 0.75, CH.z(s)); return 46; } },
@@ -132,7 +132,7 @@ function placeHuman(h, x, z, heading, speed, phase, aiming, state) {
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
 function sirens(s) { const ph = Math.floor(s * 6) % 2; for (const m of A.police) { const b = m.extra.bar; if (b) { b.children[0].material.emissiveIntensity = ph ? 4 : 0.2; b.children[1].material.emissiveIntensity = ph ? 0.2 : 4; } } }
 const SCENES = {
-  bund(s) { // evening traffic on the riverside road
+  zhending(s) { // evening traffic on the riverside road
     A.traffic.forEach((m, i) => { const dir = i % 2 ? 1 : -1, z = -60 - i * 38 + dir * 12 * s; placeCar(m, i % 2 ? -96.5 : -103.5, z, dir > 0 ? 0 : Math.PI, s * 30); });
   },
   crowd(s) {
@@ -498,10 +498,10 @@ function compose(B, t0) {
   }
   B.gliss([62, 65, 67, 69, 72, 74, 77, 79, 81], S('river') + 0.05, 0.06, 0.4);
   B.dizi([[69, 0, 1.5], [72, 1.5, 0.5], [74, 2, 2], [77, 4, 1], [74, 5, 1], [72, 6, 2, 'v']], S('river') + 2 * BAR, BEAT, 0.34);
-  B.erhu(THEME_A.concat(THEME_B), S('lujiazui'), BEAT, 0.5);
-  B.erhu(shift([[77, 0, 1], [79, 1, 0.5], [81, 1.5, 0.5], [84, 2, 2, 'a'], [86, 4, 1.5, 'v'], [84, 5.5, 0.5], [81, 6, 2]]), S('nanjing'), BEAT, 0.55);
-  B.choir([62, 65, 69], S('nanjing'), 2 * BAR, 0.16, { attack: 1.5, release: 0.4 });
-  for (const id of ['river', 'lujiazui', 'bund', 'nanjing']) B.hit(S(id), id === 'river' ? 0.6 : 0.4);
+  B.erhu(THEME_A.concat(THEME_B), S('xiongan'), BEAT, 0.5);
+  B.erhu(shift([[77, 0, 1], [79, 1, 0.5], [81, 1.5, 0.5], [84, 2, 2, 'a'], [86, 4, 1.5, 'v'], [84, 5.5, 0.5], [81, 6, 2]]), S('zhongshan'), BEAT, 0.55);
+  B.choir([62, 65, 69], S('zhongshan'), 2 * BAR, 0.16, { attack: 1.5, release: 0.4 });
+  for (const id of ['river', 'xiongan', 'zhending', 'zhongshan']) B.hit(S(id), id === 'river' ? 0.6 : 0.4);
   B.boom(S('river'), 0.6);
   // the card: snare roll and riser into the drop, a breath of silence before it
   { const a = S('card'), b = S('chaseA'); B.hit(a, 0.5); B.boom(a, 0.6);
@@ -607,7 +607,7 @@ function trailerCheck(samples = 16) {
       sh.cam(lt, k, s);
       if (insideSolid(P)) inside++;
       const d = _d.copy(L).sub(P), dist = d.length(); d.divideScalar(dist);
-      const subj = sh.scene && sh.scene !== 'show' && sh.scene !== 'bund' ? dist : Math.min(dist, 120); // actors must be visible; scenery shots only need open air ahead
+      const subj = sh.scene && sh.scene !== 'show' && sh.scene !== 'zhending' ? dist : Math.min(dist, 120); // actors must be visible; scenery shots only need open air ahead
       const hit = raycastWorld(P, d, subj);
       if (hit < subj - 1.5) blocked++;
       for (const dir of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) minClear = Math.min(minClear, raycastWorld(P, _v.set(...dir), 30));

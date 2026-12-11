@@ -17,6 +17,7 @@ import { buildStory, updateStory } from './story2.js';
 import { cutsceneKey } from './cutscene.js';
 import { collectSmall, updateCull, initPacing, shouldRender, adaptResolution, refit, fitWindow, syncCanvas } from './perf.js';
 import { loadPlugins, callPlugins, savePlugins, loadPluginSaves } from './plugins.js';
+import { loadRealGeometry } from './geo-real.js';
 import { initHud, updateHud } from './hud.js';
 import { initSide, updateSide, sideKey, shopKey, resetSide } from './side.js';
 import { buildFleet, initFleet, updateFleet } from './fleet.js';
@@ -59,6 +60,7 @@ async function boot() {
 
   status('正在生成城市街区…'); await tick();
   await loadPlugins(); callPlugins('preCity', scene); // modules may register block overrides before the generator runs
+  await loadRealGeometry(); // real vector dataset if present; otherwise world.js falls back to the procedural grid
   buildCity(scene);
   status('正在建造地标建筑…'); await tick();
   clockHands = buildLandmarks(scene).hands;

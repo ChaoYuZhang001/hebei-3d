@@ -80,7 +80,21 @@ python3 -m http.server 8000
 2. 在该 key 的设置中勾选 **WebServiceAPI**（`libraries=service` 的地点检索需要），并把 `chaoyuzhang001.github.io` 加入域名白名单；个人使用请勿把 key 提交到公开仓库，建议用 Referer 白名单限制。
 3. 打开 `https://chaoyuzhang001.github.io/hebei-3d/real-map.html`。
 
-**为什么游戏本体不用真实几何**：合规白名单内的地图服务只提供在线底图渲染与 POI 检索，不提供可离线导出、可导入 Three.js 的路网/建筑轮廓/高度矢量数据；直接从 OpenStreetMap 等渠道抓取几何再生成地图可视化不符合国内地图数据合规要求。因此本项目不使用 OSM / Mapbox / Leaflet+OSM / Google Maps 等来源，也不在前端内置任何有效 key。如需让 Three.js 引擎本身使用真实建筑轮廓，需要另行取得合法授权的数据源（含审图号或商用 3D 城市模型授权），并重写 `world.js` 的生成器与坐标体系。
+## 真实几何管线（游戏本体）
+
+`world.js` 已重写为**数据驱动**：`js/geo-real.js` 是真实地理数据进入 Three.js 世界的唯一入口，它加载一份 GCJ-02 矢量数据集（道路中心线 + 建筑轮廓 + 楼层高度 + 水体），投影到局部米制坐标；`world.js` 据此生成路面带、按轮廓挤出的建筑、屋顶扇形三角化与碰撞体。`onRoad()`、`groundY()`、`areaName()` 在真实模式下改为基于真实折线判定。启动时 `main.js` 会 `await loadRealGeometry()`。
+
+**没有数据集时自动降级**到原来的确定性程序化网格（`srand(8848)`），所以直接打开 Pages 依然能玩。数据契约、合规来源和接入方式见 `data/README.md`，默认读取 `./data/hebei-real.json`。
+
+启用真实几何的最短路径：
+
+1. 从**合规来源**取得矢量数据：腾讯位置服务 WebServiceAPI（配合上面申请的 key），或已获授权的商用 3D 城市模型/含审图号的测绘成果。
+2. 按 `data/README.md` 的契约写成 `data/hebei-real.json`（`roads[].path`、`buildings[].outline`、`water[].path` 均为 GCJ-02 `[lng, lat]`）。
+3. 刷新页面，控制台会输出 `[hebei-3d] real geometry active` 与道路/建筑数量。
+
+**合规边界**：本项目不使用 OSM / Overpass / Mapbox / Leaflet+OSM / Google Maps / Apple Maps / Bing 海外版作为地图数据来源，前端也不内置任何有效 key。合规白名单内的地图 SDK 只提供在线底图与 POI 检索，不直接导出可导入 Three.js 的建筑轮廓/高度矢量；因此真实几何必须由上述授权数据源提供，代码中不伪造、不推测任何建筑形状或高度。
+
+**仍为近似的部分**：建筑碰撞用轮廓包围盒近似；`district()` 返回的分区枚举、`blocks` 列表与部分街景装饰仍沿用原网格坐标系，属于玩法层标记而非真实地理数据；`env.js` 的 Three.js 水面与天空也是程序化的。要彻底真实化这些，需要同批授权数据继续替换对应模块。
 
 ## 关于河北化改造
 
@@ -90,4 +104,5 @@ python3 -m http.server 8000
 - **剧情与角色**：十二章标题、任务描述、对白与结局旁白、主角默认名与身世、帮派（太行帮）、公司（冀盛集团）、证人/记者/帮派头目称谓；行人闲聊改为冀中口语与河北吃食。
 - **界面与资源引用**：菜单故事、`<title>`/meta、过场与航拍字幕、宣传片标题卡、招牌与霓虹广告牌 Canvas 文字、电台名、游船导游词、设置页关于信息、字幕示例。
 - **配置**：localStorage 键名、GitHub 仓库与 Pages 链接、默认角色名与 `mkit.js` 的名字替换 token。
-- **保持不动**：`district()` 的内部枚举（`bund`/`lujiazui` 等）、XR/ZR/BRIDGES/RIVER 坐标常量、任务坐标与阶段机、插件清单与 hook、注册表键、后期与性能策略，以及 `.nojekyll` + 相对路径 + jsDelivr importmap 的部署方式。
+- **河北化标识符**：`district()` 的内部枚举、生成器函数名、插件名与变量名原样沿用原项目的上海地名（`bund`/`lujiazui`/`nanjing`/`shikumen`/`puxi`/`pudong` 等），现已全部换成河北语义（`zhending`/`xiongan`/`zhongshan`/`shimen`/`qiaoxi`/`xinhua`/`yuanbo`/`westbank`/`eastbank`），`bund2.js` 同步改名 `zhending2.js`；路名牌中 2 个自拟名称、1 个未证实分段名与 1 个地理错配名称也已替换为核实过的河北真实路名。
+- **保持不动**：任务坐标与阶段机、插件清单与 hook、注册表键、后期与性能策略，以及 `.nojekyll` + 相对路径 + jsDelivr importmap 的部署方式。XR/ZR/BRIDGES/RIVER 坐标常量保留，作为无真实数据集时的降级网格。

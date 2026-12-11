@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, rand, rr, rpick, srand, seedNow } from './state.js';
 import * as T from './textures.js';
+import { realReady, realRoads, realBuildings, realWater, realStats, distToPath } from './geo-real.js';
 
 export const ROAD_HALF = 11, WALK = 5, CURB = 0.15;
 export const XR = [-760, -650, -540, -430, -320, -210, -100, 100, 210, 320, 430, 540, 650, 760];
@@ -201,19 +202,32 @@ function rayCyl(o, d, c) {
 }
 
 // ---------------------------------------------------------------- ground / areas
-export function bridgeAt(z) { for (const b of BRIDGES) if (Math.abs(z - b) < ROAD_HALF) return b; return null; }
+export function bridgeAt(z) { if (realReady()) return null; for (const b of BRIDGES) if (Math.abs(z - b) < ROAD_HALF) return b; return null; }
 export const hump = (x) => (Math.abs(x) < 90 ? 6 * (1 - (x / 90) ** 2) : 0);
 export function groundY(x, z) {
+  if (realReady()) return onRoad(x, z) ? 0 : CURB;
   if (Math.abs(x) < RIVER) return bridgeAt(z) !== null ? hump(x) : WATER_Y;
   if (bridgeAt(z) !== null && Math.abs(x) < 90) return hump(x);
   return onRoad(x, z) ? 0 : CURB;
 }
 export function onRoad(x, z) {
+  if (realReady()) {
+    for (const r of realRoads()) if (distToPath(x, z, r.path) < r.width / 2) return true;
+    return false;
+  }
   for (const r of XR) if (Math.abs(x - r) < ROAD_HALF) return true;
   if (Math.abs(x) > 100 - ROAD_HALF || bridgeAt(z) !== null) for (const r of ZR) if (Math.abs(z - r) < ROAD_HALF) return !(r === PED_STREET && x > -430 && x < -100);
   return false;
 }
 export function areaName(x, z) {
+  if (realReady()) {
+    let best = Infinity, name = '河北';
+    for (const r of realRoads()) {
+      const d = distToPath(x, z, r.path);
+      if (d < best) { best = d; name = r.name; }
+    }
+    return best < 60 && name ? name : '河北';
+  }
   if (Math.abs(x) < RIVER) return '滹沱河';
   if (x < 0) {
     if (x > -100) return '滹沱河西岸';
@@ -236,22 +250,22 @@ export function areaName(x, z) {
 }
 export function district(cx, cz) {
   if (cx < 0) {
-    if (cx > -210 && cz > -440 && cz < 0) return 'bund';
+    if (cx > -210 && cz > -440 && cz < 0) return 'zhending';
     if (cx > -540 && cx < -430 && cz > -110 && cz < 0) return 'square';
-    if (cx > -430 && cz > -220 && cz < 0) return 'nanjing';
-    if (cx > -430 && cz > 0 && cz < 110) return 'shikumen';
+    if (cx > -430 && cz > -220 && cz < 0) return 'zhongshan';
+    if (cx > -430 && cz > 0 && cz < 110) return 'shimen';
     if (cx > -430 && cz > 110 && cz < 440) return 'oldtown';
-    if (cx > -430 && cz > 440) return 'shikumen';
-    if (cx > -430 && cz < -440) return 'hongkou';
+    if (cx > -430 && cz > 440) return 'shimen';
+    if (cx > -430 && cz < -440) return 'qiaoxi';
     if (cx > -430) return 'commercial';
     if (cz < -440) return 'resi';
-    if (cz < 110) return 'jingan';
+    if (cz < 110) return 'xinhua';
     return 'resi';
   }
-  if (cx < 430 && cz > -440 && cz < 0) return 'lujiazui';
+  if (cx < 430 && cz > -440 && cz < 0) return 'xiongan';
   if (cx > 540 && cz > 440) return 'docks';
   if (cx > 540 && cx < 650 && cz > -110 && cz < 0) return 'park';
-  if (cx < 430 && cz > 330) return 'expo';
+  if (cx < 430 && cz > 330) return 'yuanbo';
   if (cx < 650 && cz > -440 && cz < 110) return 'cbd';
   return 'resi';
 }
@@ -295,6 +309,12 @@ function initMaterials() {
   M.white = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.6 });
   M.redWood = new THREE.MeshStandardMaterial({ color: 0x8e2418, roughness: 0.6 });
   M.rail = new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.4, metalness: 0.8 });
+  // Real-footprint geometry uses arbitrary polygon winding, so its walls/roofs are double-sided.
+  const facade = T.facade('office');
+  M.real = new THREE.MeshStandardMaterial({ map: facade.map, emissiveMap: facade.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.85, side: THREE.DoubleSide });
+  M.real.userData.nightGlow = 1.1;
+  M.realRoof = new THREE.MeshStandardMaterial({ map: T.pavingTex('#7d7b76', 'rgba(0,0,0,0.15)', 64), roughness: 0.95, side: THREE.DoubleSide });
+  M.realWater = new THREE.MeshStandardMaterial({ color: 0x274a63, roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide });
 }
 function tileRoofTex() {
   const c = T.canvas(128, 128), g = c.getContext('2d');
@@ -392,20 +412,20 @@ function fillBlock0(b) {
     return;
   }
   switch (b.dist) {
-    case 'jingan': case 'cbd': {
+    case 'xinhua': case 'cbd': {
       const n = rand() < 0.5 ? 1 : 2;
       if (n === 1) tower(lot.cx, lot.cz, lot.w * 0.8, lot.d * 0.8, rr(70, 170), rpick(['glass', 'glass2', 'office']));
       else parcels(lot, 2, 1, 4, (x, z, w, d) => tower(x, z, w, d * 0.8, rr(45, 120), rpick(['glass', 'glass2', 'office'])));
       break;
     }
-    case 'lujiazui':
+    case 'xiongan':
       parcels(lot, 2, 2, 6, (x, z, w, d) => (rand() < 0.75 ? tower(x, z, w, d, rr(90, 210), rpick(['glass', 'glass', 'glass2'])) : building('office', x, z, w, d, rr(20, 40))));
       break;
-    case 'commercial': case 'hongkou':
-      parcels(lot, 3, 2, 3, (x, z, w, d) => building(rpick(b.dist === 'hongkou' ? ['brick', 'stone', 'resi2', 'office'] : ['office', 'stone', 'glass2', 'brick']), x, z, w, d, rr(14, b.dist === 'hongkou' ? 40 : 70)));
+    case 'commercial': case 'qiaoxi':
+      parcels(lot, 3, 2, 3, (x, z, w, d) => building(rpick(b.dist === 'qiaoxi' ? ['brick', 'stone', 'resi2', 'office'] : ['office', 'stone', 'glass2', 'brick']), x, z, w, d, rr(14, b.dist === 'qiaoxi' ? 40 : 70)));
       break;
-    case 'resi': case 'expo': {
-      if (b.dist === 'expo' && rand() < 0.4) { parcels(lot, 2, 2, 8, (x, z, w, d) => building(rpick(['glass2', 'metal', 'office']), x, z, w, d, rr(10, 24))); break; }
+    case 'resi': case 'yuanbo': {
+      if (b.dist === 'yuanbo' && rand() < 0.4) { parcels(lot, 2, 2, 8, (x, z, w, d) => building(rpick(['glass2', 'metal', 'office']), x, z, w, d, rr(10, 24))); break; }
       const style = rpick(['resi', 'resi2']);
       const slabs = 3;
       for (let k = 0; k < slabs; k++) {
@@ -416,10 +436,10 @@ function fillBlock0(b) {
       for (let k = 0; k < 8; k++) instances.tree.push([lot.x0 + rand() * lot.w, lot.z0 + rand() * lot.d, rr(0.8, 1.2)]);
       break;
     }
-    case 'shikumen': shikumen(lot); break;
+    case 'shimen': shimen(lot); break;
     case 'oldtown': oldtown(b, lot); break;
-    case 'nanjing': nanjing(b, lot); break;
-    case 'bund': bund(b, lot); break;
+    case 'zhongshan': zhongshan(b, lot); break;
+    case 'zhending': zhending(b, lot); break;
     case 'square': case 'park': park(b, lot); break;
     case 'docks': docks(lot); break;
   }
@@ -435,7 +455,7 @@ function arena(lot) {
     addBox(x - s / 2, x + s / 2, z - d / 2, z + d / 2, CURB + h);
   }
 }
-function shikumen(lot) {
+function shimen(lot) {
   const rows = 6, rd = (lot.d - 4) / rows;
   for (let r = 0; r < rows; r++) {
     const z = lot.z0 + 2 + rd * (r + 0.5), d = rd - 4, h = rr(7, 10);
@@ -481,7 +501,7 @@ export function upturnedRoof(cx, cz, w, d, y, h, mat = 'tile') {
   });
 }
 
-function nanjing(b, lot) {
+function zhongshan(b, lot) {
   bld('plaza').top(lot.cx, lot.cz, lot.w, lot.d, CURB + 0.01);
   parcels(lot, 3, 2, 2, (x, z, w, d, i, j) => {
     const h = rr(16, 48), style = rpick(['stone', 'office', 'glass2', 'stone']);
@@ -494,7 +514,7 @@ function nanjing(b, lot) {
   });
 }
 
-function bund(b, lot) {
+function zhending(b, lot) {
   // Row of grand stone buildings; landmarks.js adds the special ones
   bld('plaza').top(lot.cx, lot.cz, lot.w, lot.d, CURB + 0.01);
   const special = Math.abs(b.cz + 275) < 1 || Math.abs(b.cz + 165) < 1;
@@ -530,6 +550,69 @@ function docks(lot) {
   }
 }
 export const containers = [];
+
+// real geometry --------------------------------------------------------
+// Consumes the vector dataset loaded by geo-real.js: road centrelines become
+// ribbons and building footprints become extruded polygons. No rand() here;
+// every shape and height comes from the dataset, not from the generator.
+function buildRealGeometry() {
+  const roadsB = bld('road'), junctionB = bld('junction');
+  for (const r of realRoads()) {
+    const half = r.width / 2;
+    for (let k = 0; k < r.path.length - 1; k++) {
+      const a = r.path[k], b = r.path[k + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 0.01) continue;
+      const nx = -dz / len * half, nz = dx / len * half;
+      roadsB.quad([a[0] - nx, 0.02, a[1] - nz], [b[0] - nx, 0.02, b[1] - nz], [b[0] + nx, 0.02, b[1] + nz], [a[0] + nx, 0.02, a[1] + nz], [0, 1, 0], 0, 0, 1, len / 24);
+    }
+    for (const p of r.path) junctionB.quad([p[0] - half, 0.021, p[1] + half], [p[0] + half, 0.021, p[1] + half], [p[0] + half, 0.021, p[1] - half], [p[0] - half, 0.021, p[1] - half], [0, 1, 0], 0, 0, 1, 1);
+  }
+  for (const w of realWater()) {
+    const half = w.width / 2;
+    for (let k = 0; k < w.path.length - 1; k++) {
+      const a = w.path[k], b = w.path[k + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 0.01) continue;
+      const nx = -dz / len * half, nz = dx / len * half;
+      bld('realWater').quad([a[0] - nx, -0.4, a[1] - nz], [b[0] - nx, -0.4, b[1] - nz], [b[0] + nx, -0.4, b[1] + nz], [a[0] + nx, -0.4, a[1] + nz], [0, 1, 0], 0, 0, len / 40, 1);
+    }
+  }
+  const wall = bld('real'), roof = bld('realRoof');
+  for (const b of realBuildings()) {
+    const poly = b.outline, h = b.height;
+    let area = 0;
+    for (let k = 0; k < poly.length; k++) { const p = poly[k], q = poly[(k + 1) % poly.length]; area += p[0] * q[1] - q[0] * p[1]; }
+    const pts = area < 0 ? poly.slice().reverse() : poly;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < pts.length; k++) {
+      const p = pts[k], q = pts[(k + 1) % pts.length];
+      x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]);
+      const dx = q[0] - p[0], dz = q[1] - p[1], len = Math.hypot(dx, dz);
+      if (len < 0.01) continue;
+      wall.quad([p[0], CURB, p[1]], [q[0], CURB, q[1]], [q[0], CURB + h, q[1]], [p[0], CURB + h, p[1]], [dz / len, 0, -dx / len], 0, 0, len / 16, h / 14);
+    }
+    for (let k = 1; k < pts.length - 1; k++) roof.tri([pts[0][0], CURB + h, pts[0][1]], [pts[k][0], CURB + h, pts[k][1]], [pts[k + 1][0], CURB + h, pts[k + 1][1]], [0, 1, 0], [0, 0, 1, 0, 0.5, 1]);
+    addBox(x0, x1, z0, z1, CURB + h); // bounding-box approximation of the real footprint
+    roofs.push({ cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, y: CURB + h, style: 'real', h });
+  }
+}
+// Street furniture placed on the real centrelines instead of the procedural grid.
+function realDecor() {
+  let n = 0;
+  for (const r of realRoads()) {
+    for (let k = 0; k < r.path.length - 1; k++) {
+      const a = r.path[k], b = r.path[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 0.01) continue;
+      const nx = -dz / len, nz = dx / len, off = r.width / 2 + 2, steps = Math.floor(len / 28);
+      for (let s = 1; s <= steps; s++) {
+        const t = s / (steps + 1), x = a[0] + dx * t, z = a[1] + dz * t;
+        instances.lamp.push([x + nx * off, z + nz * off, 0]);
+        if (n++ % 3 === 0) instances.tree.push([x - nx * off * 1.4, z - nz * off * 1.4, 1.0]);
+      }
+    }
+  }
+}
 
 // roads ---------------------------------------------------------------
 function roads() {
@@ -572,14 +655,14 @@ function sidewalks() {
     bld('walk').top(b.cx, b.cz, b.w, b.d, CURB);
     bld('curb').walls(b.cx, b.cz, b.w, b.d, 0, CURB);
     // lamps + trees along the sidewalk
-    const puxiTrees = b.cx < 0 && b.dist !== 'bund';
+    const westTrees = b.cx < 0 && b.dist !== 'zhending';
     for (let x = x0 + 8; x < x1 - 4; x += 16) {
       instances.lamp.push([x, z0 + 1, 0]); instances.lamp.push([x, z1 - 1, Math.PI]);
-      if (puxiTrees && b.dist !== 'nanjing') { instances.tree.push([x + 8, z0 + 2.2, rr(0.9, 1.1)]); instances.tree.push([x + 8, z1 - 2.2, rr(0.9, 1.1)]); }
+      if (westTrees && b.dist !== 'zhongshan') { instances.tree.push([x + 8, z0 + 2.2, rr(0.9, 1.1)]); instances.tree.push([x + 8, z1 - 2.2, rr(0.9, 1.1)]); }
     }
     for (let z = z0 + 8; z < z1 - 4; z += 16) {
       instances.lamp.push([x0 + 1, z, -Math.PI / 2]); instances.lamp.push([x1 - 1, z, Math.PI / 2]);
-      if (puxiTrees && b.dist !== 'nanjing') { instances.tree.push([x0 + 2.2, z + 8, rr(0.9, 1.1)]); instances.tree.push([x1 - 2.2, z + 8, rr(0.9, 1.1)]); }
+      if (westTrees && b.dist !== 'zhongshan') { instances.tree.push([x0 + 2.2, z + 8, rr(0.9, 1.1)]); instances.tree.push([x1 - 2.2, z + 8, rr(0.9, 1.1)]); }
     }
     fillBlock(b);
   }
@@ -624,7 +707,12 @@ export function buildCity(scene) {
   for (const side of [-1, 1]) {
     const m = new THREE.Mesh(land, M.ground); m.position.set(side * (RIVER + 750), -0.01, 0); m.receiveShadow = true; scene.add(m);
   }
-  roads(); sidewalks(); boundary();
+  if (realReady()) {
+    console.info('[hebei-3d] real geometry active', realStats());
+    buildRealGeometry(); realDecor(); boundary();
+  } else {
+    roads(); sidewalks(); boundary();
+  }
 }
 
 // called after landmarks have added geometry

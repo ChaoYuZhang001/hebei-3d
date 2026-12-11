@@ -39,7 +39,7 @@ function pearlTower(scene, x, z) {
 }
 
 // ---- Yanghe clock tower & Longxing-hotel-like green pyramid on the Zhending riverfront
-function bundLandmarks(scene) {
+function zhendingLandmarks(scene) {
   const stone = M.stone, green = std({ color: 0x3f7f6a, roughness: 0.5, metalness: 0.3 });
   // customs house at (-127,-165)
   const cx = -135, cz = -165;
@@ -93,8 +93,8 @@ function peopleSquare(scene) {
   addBox(x - 22, x + 22, z - 22, z + 22, 33);
 }
 
-// ---- Garden-expo pavilion (red inverted pyramid)
-function expoPavilion(scene) {
+// ---- Yuanbo pavilion (red inverted pyramid)
+function yuanboPavilion(scene) {
   const x = 155, z = 385;
   const red = std({ color: 0xb3221c, roughness: 0.55, emissive: 0xff2a1a, emissiveIntensity: 0 }); red.userData.nightGlow = 0.25;
   for (const [dx, dz] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) add(scene, new THREE.BoxGeometry(10, 33, 10), red, x + dx, CURB + 16.5, z + dz);
@@ -142,9 +142,9 @@ function skyRing(scene) {
 export function buildLandmarks(scene) {
   pearlTower(scene, 155, -165);
   // the three supertalls are built by skyline2.js (block overrides)
-  const hands = bundLandmarks(scene);
+  const hands = zhendingLandmarks(scene);
   peopleSquare(scene);
-  expoPavilion(scene);
+  yuanboPavilion(scene);
   teahouse(scene);
   skyRing(scene);
   return { hands };
